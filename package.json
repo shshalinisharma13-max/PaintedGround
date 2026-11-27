@@ -1,0 +1,31 @@
+{
+  "name": "painted-ground",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Painted Ground: a networked team drawing-music game built on Sam Healy's Painting Music (Ray Interactive)",
+  "main": "server.js",
+  "scripts": {
+    "build": "rollup -c rollup.config.mjs",
+    "start": "node server.js",
+    "dev": "rollup -c rollup.config.mjs && node server.js",
+    "copy-assets": "node scripts/copy-assets.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "polygon-clipping": "^0.15.7",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.8",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^15.3.0",
+    "@svgdotjs/svg.js": "^3.1.2",
+    "rollup": "^4.28.0",
+    "socket.io-client": "^4.8.1",
+    "tone": "^14.7.77"
+  }
+}

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b1b1b">
+<title>Painted Ground</title>
+<style>
+	:root { --team: #2a2a2a; --ink: #f4f1ea; --paper: #f7f4ee; --line: #1d1d1d; }
+	* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+	html, body { margin: 0; height: 100%; }
+	body {
+		font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+		background: var(--team); color: var(--ink);
+		transition: background-color .4s;
+		overscroll-behavior: none; touch-action: manipulation;
+		display: flex; flex-direction: column; align-items: center;
+	}
+	.screen { width: 100%; max-width: 520px; padding: 18px 16px; display: none; flex-direction: column; flex: 1; }
+	.screen.on { display: flex; }
+
+	h1 { font-weight: 800; font-size: 28px; margin: 6px 0 2px; letter-spacing: -.01em; }
+	.sub { opacity: .75; margin: 0 0 18px; font-size: 15px; line-height: 1.35; }
+
+	/* join */
+	#teams { display: grid; gap: 10px; }
+	.teamBtn {
+		display: flex; align-items: center; gap: 14px; width: 100%;
+		border: 0; border-radius: 14px; padding: 16px; font: inherit; text-align: left;
+		background: #2b2b2b; color: #f4f1ea; cursor: pointer;
+	}
+	.teamBtn .sw { width: 40px; height: 40px; border-radius: 10px; flex: none; border: 2px solid rgba(255,255,255,.15); }
+	.teamBtn .nm { font-weight: 800; font-size: 19px; }
+	.teamBtn .in { opacity: .7; font-size: 14px; }
+	.teamBtn .ct { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; opacity: .85; }
+	.teamBtn[disabled] { opacity: .35; }
+
+	/* game */
+	#game { padding-top: 12px; }
+	.top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+	.teamName { font-weight: 800; font-size: 20px; }
+	.teamInst { opacity: .8; font-size: 14px; }
+	#switchTeam { background: none; border: 0; color: inherit; opacity: .7; text-decoration: underline; font: inherit; font-size: 13px; padding: 4px; }
+	#status {
+		margin: 10px 0 6px; min-height: 52px; font-size: 19px; line-height: 1.25; font-weight: 700;
+		display: flex; align-items: center;
+	}
+	#status.mine { font-size: 21px; }
+	#timer { height: 8px; border-radius: 4px; background: rgba(0,0,0,.18); overflow: hidden; margin-bottom: 10px; }
+	#timerFill { height: 100%; width: 0; background: currentColor; opacity: .85; }
+	#wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+	#cv {
+		width: 100%; height: 100%; display: block; border-radius: 12px; background: var(--paper);
+		box-shadow: 0 2px 0 rgba(0,0,0,.25); touch-action: none;
+	}
+	#wrap.flashBad #cv { box-shadow: 0 0 0 5px #e0352b; }
+	#wrap.flashGood #cv { box-shadow: 0 0 0 5px rgba(255,255,255,.9); }
+	#toast {
+		position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+		background: rgba(20,20,20,.88); color: #fff; padding: 8px 14px; border-radius: 20px;
+		font-size: 15px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap;
+	}
+	#toast.on { opacity: 1; }
+	#order { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+	.chip {
+		padding: 6px 11px; border-radius: 16px; font-size: 14px; font-weight: 700;
+		background: rgba(0,0,0,.16); border: 2px solid transparent;
+	}
+	.chip.turn { border-color: currentColor; background: rgba(0,0,0,.28); }
+	.chip.done { opacity: .55; }
+	.chip.off { opacity: .3; text-decoration: line-through; }
+	.hint { margin-top: 12px; font-size: 13px; opacity: .7; line-height: 1.35; }
+	#modeBar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 14px; font-weight: 700; }
+	#modeName { text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+	#modeTime { font-variant-numeric: tabular-nums; font-size: 18px; }
+	#goal { font-size: 14px; margin-top: 4px; opacity: .85; min-height: 18px; }
+	#conn { position: fixed; top: 0; left: 0; right: 0; background: #e0352b; color: #fff; text-align: center; font-size: 13px; padding: 4px; display: none; }
+</style>
+</head>
+<body>
+<div id="conn">Reconnecting…</div>
+
+<section class="screen on" id="join">
+	<h1>Painted Ground</h1>
+	<p class="sub">Pick a team. Your team builds shapes together, one tap each, taking turns. Each team is one section of the ensemble.</p>
+	<div id="teams"></div>
+</section>
+
+<section class="screen" id="game">
+	<div class="top">
+		<div><span class="teamName" id="tName"></span> <span class="teamInst" id="tInst"></span></div>
+		<button id="switchTeam">change team</button>
+	</div>
+	<div id="modeBar"><span id="modeName"></span><span id="modeTime"></span></div>
+	<div id="goal"></div>
+	<div id="status">Connecting…</div>
+	<div id="timer"><div id="timerFill"></div></div>
+	<div id="wrap"><canvas id="cv"></canvas><div id="toast"></div></div>
+	<div id="order"></div>
+	<div class="hint">On your turn: tap inside the ring to add a point. To finish, tap the big first point (everyone needs a turn first). In Compete, cover more than half of another team's shape to capture it; dashed shapes are protected for a few seconds. The more ground your team holds, the louder your section.</div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+	// ---------- identity ----------
+	let playerId = null;
+	try { playerId = localStorage.getItem('pg_player'); } catch (e) {}
+	if (!playerId) {
+		playerId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+		try { localStorage.setItem('pg_player', playerId); } catch (e) {}
+	}
+
+	const socket = io({ query: { role: 'phone', playerId } });
+
+	let state = null;
+	let clockOffset = 0;        // serverNow - Date.now()
+	let lastTurnMine = false;
+	const $ = (id) => document.getElementById(id);
+
+	const REASONS = {
+		notYourTurn: 'Wait for your turn',
+		cooldown: 'Your team is taking a breath',
+		outsideRing: 'Stay inside the ring',
+		tooClose: 'Too close to another point',
+		crossing: 'That line would cross the shape',
+		needMorePoints: 'Need at least 3 points to finish',
+		everyoneFirst: 'Everyone needs a turn before finishing',
+		tooManyPoints: 'Shape is full: tap the first point to finish',
+		teamFull: 'That team is full',
+		locked: "You can't change team during a round",
+		notStarted: 'Wait for the host to start',
+		roundOver: 'The round is over',
+		outsideCanvas: 'Tap on the canvas'
+	};
+
+	socket.on('connect', () => { $('conn').style.display = 'none'; });
+	socket.on('disconnect', () => { $('conn').style.display = 'block'; });
+
+	socket.on('state', (s) => {
+		state = s;
+		clockOffset = s.serverNow - Date.now();
+		render();
+	});
+
+	socket.on('shapeAdded', ({ shape }) => {
+		const t = myTeam();
+		if (t && shape.teamId === t.id) { toast('Shape placed!'); flash('flashGood'); }
+	});
+	socket.on('fizzle', ({ teamId }) => {
+		const t = myTeam();
+		if (t && teamId === t.id) toast('Too small: it fizzled');
+	});
+	socket.on('shapeRemoved', ({ reason }) => {});
+	socket.on('roundStarted', ({ mode }) => { buzz([40, 60, 40]); toast(({ practice: 'Practice!', compete: 'Compete: go!', cooperate: 'Cooperate: go!' })[mode] || 'Go!'); });
+	socket.on('roundEnded', () => { buzz(300); });
+	socket.on('shapeCaptured', ({ byTeam, captured }) => {
+		const t = myTeam();
+		if (!t || !state) return;
+		const by = state.teams.find(x => x.id === byTeam);
+		if (byTeam === t.id) {
+			toast(captured.length > 1 ? `You captured ${captured.length} shapes!` : 'You captured a shape!');
+			flash('flashGood'); buzz([30, 40, 30]);
+		} else if (captured.some(c => c.from === t.id)) {
+			toast(`${by ? by.name : 'Another team'} captured your shape`);
+			buzz(200);
+		}
+	});
+
+	// ---------- helpers ----------
+	function serverNow() { return Date.now() + clockOffset; }
+	// same curve the host uses for the Cooperate groove
+	function grooveLevel() {
+		if (!state || !state.round.groove || !state.shapes.length) return 0;
+		const x = Math.max(0, Math.min(1, ((state.balance || 0) - 0.3) / 0.45));
+		return x * x * (3 - 2 * x);
+	}
+	function myTeam() {
+		if (!state) return null;
+		return state.teams.find(t => t.members.some(m => m.id === playerId)) || null;
+	}
+	function hexToRgb(h) {
+		const n = parseInt(h.replace('#', ''), 16);
+		return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+	}
+	function inkFor(hex) {
+		const [r, g, b] = hexToRgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+		const L = .2126 * r + .7152 * g + .0722 * b;
+		return L > .35 ? '#141414' : '#fbf8f2';
+	}
+	function rgba(hex, a) { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${a})`; }
+
+	let toastT = null;
+	function toast(msg) {
+		const el = $('toast'); el.textContent = msg; el.classList.add('on');
+		clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1600);
+	}
+	function flash(cls) {
+		const w = $('wrap'); w.classList.remove('flashBad', 'flashGood'); void w.offsetWidth;
+		w.classList.add(cls); setTimeout(() => w.classList.remove(cls), 450);
+	}
+	function buzz(pattern) { try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {} }
+
+	// ---------- join screen ----------
+	function renderJoin() {
+		const box = $('teams');
+		box.innerHTML = '';
+		for (const t of state.teams) {
+			const b = document.createElement('button');
+			b.className = 'teamBtn';
+			b.disabled = t.full;
+			b.innerHTML = `<span class="sw" style="background:${t.colour}"></span>
+				<span><div class="nm">${t.name}</div><div class="in">${t.instLabel}</div></span>
+				<span class="ct">${t.count}/${state.config.maxPerTeam}</span>`;
+			b.onclick = () => {
+				socket.emit('join', { teamId: t.id }, (r) => { if (!r.ok) toastJoin(REASONS[r.reason] || 'Could not join'); });
+			};
+			box.appendChild(b);
+		}
+	}
+	function toastJoin(msg) { alertLike(msg); }
+	function alertLike(msg) { const p = document.querySelector('#join .sub'); p.textContent = msg; }
+
+	$('switchTeam').onclick = () => { socket.emit('leave', {}, (r) => { if (r && !r.ok && r.reason) toast(REASONS[r.reason] || 'Not now'); }); };
+
+	// ---------- game screen ----------
+	const cv = $('cv');
+	const ctx = cv.getContext('2d');
+
+	function resize() {
+		const r = cv.getBoundingClientRect();
+		const dpr = window.devicePixelRatio || 1;
+		cv.width = Math.round(r.width * dpr);
+		cv.height = Math.round(r.height * dpr);
+	}
+	window.addEventListener('resize', () => { resize(); draw(); });
+
+	function render() {
+		const t = myTeam();
+		const inGame = !!t;
+		$('join').classList.toggle('on', !inGame);
+		$('game').classList.toggle('on', inGame);
+		if (!inGame) {
+			document.body.style.setProperty('--team', '#1b1b1b');
+			document.body.style.setProperty('--ink', '#f4f1ea');
+			renderJoin();
+			return;
+		}
+		document.body.style.setProperty('--team', t.colour);
+		document.body.style.setProperty('--ink', inkFor(t.colour));
+		$('tName').textContent = t.name + ' team';
+		$('tInst').textContent = '· ' + t.instLabel;
+
+		// turn order chips
+		const order = $('order');
+		order.innerHTML = '';
+		t.members.forEach((m, i) => {
+			const c = document.createElement('span');
+			c.className = 'chip';
+			if (m.id === t.turnPlayerId) c.classList.add('turn');
+			if (!m.connected) c.classList.add('off');
+			if (t.build && t.build.turnsTaken.includes(m.id) && m.id !== t.turnPlayerId) c.classList.add('done');
+			c.textContent = 'P' + (i + 1) + (m.id === playerId ? ' (you)' : '');
+			order.appendChild(c);
+		});
+
+		const mine = t.turnPlayerId === playerId;
+		if (mine && !lastTurnMine) buzz(60);
+		lastTurnMine = mine;
+
+		draw();
+	}
+
+	function statusFor(t) {
+		const now = serverNow();
+		const r = state.round;
+		if (r.mode === 'lobby') return { text: 'Waiting for the host to start…', mine: false };
+		if (r.phase === 'ended') {
+			if (r.mode === 'compete' && r.results && r.results.winners.length) {
+				const names = r.results.winners.map(id => (state.teams.find(x => x.id === id) || {}).name || id);
+				const mineWon = r.results.winners.includes(t.id);
+				return { text: mineWon ? 'Your team won! Listen to your section.' : names.join(' & ') + ' won. Listen to their section.', mine: false };
+			}
+			if (r.mode === 'cooperate' && r.results) return { text: 'Round over. Balance: ' + Math.round((r.results.balance || 0) * 100) + '%', mine: false };
+			return { text: 'Round over', mine: false };
+		}
+		if (now < t.cooldownUntil) return { text: 'Breathe… listen to what you made', mine: false };
+		const idx = t.members.findIndex(m => m.id === t.turnPlayerId);
+		const who = idx > -1 ? 'P' + (idx + 1) : 'someone';
+		if (t.turnPlayerId !== playerId) {
+			return { text: t.build ? `${who} is adding a point…` : `${who} is starting a new shape…`, mine: false };
+		}
+		if (!t.build) return { text: 'Your turn: tap anywhere to start a shape', mine: true };
+		const others = t.members.filter(m => m.connected && m.id !== playerId && !t.build.turnsTaken.includes(m.id));
+		const canClose = t.build.points.length >= 3 && others.length === 0;
+		return {
+			text: canClose ? 'Your turn: add a point, or tap the big first point to finish' : 'Your turn: add a point inside the ring',
+			mine: true
+		};
+	}
+
+	function draw() {
+		if (!state) return;
+		const t = myTeam();
+		if (!t) return;
+		const rect = cv.getBoundingClientRect();
+		const want = Math.round(rect.width * (window.devicePixelRatio || 1));
+		if (rect.width && cv.width !== want) resize();
+		const W = cv.width, H = cv.height;
+		const S = Math.min(W, H);
+		const dpr = window.devicePixelRatio || 1;
+		ctx.clearRect(0, 0, W, H);
+
+		// placed shapes
+		for (const s of state.shapes) {
+			ctx.beginPath();
+			s.points.forEach((p, i) => { i ? ctx.lineTo(p.x * S, p.y * S) : ctx.moveTo(p.x * S, p.y * S); });
+			ctx.closePath();
+			ctx.fillStyle = rgba(s.colour, s.teamId === t.id ? .85 : .6);
+			ctx.fill();
+			const isProtected = state.config.captureEnabled && s.protectedUntil > serverNow();
+			if (isProtected) ctx.setLineDash([5 * dpr, 6 * dpr]);
+			ctx.lineWidth = (isProtected ? 3 : 2) * dpr; ctx.strokeStyle = '#1d1d1d'; ctx.stroke();
+			ctx.setLineDash([]);
+		}
+
+		// builds in progress (other teams faint, mine strong)
+		for (const team of state.teams) {
+			const b = team.build;
+			if (!b) continue;
+			const isMine = team.id === t.id;
+			const alpha = isMine ? 1 : .35;
+
+			// ring
+			ctx.beginPath();
+			ctx.arc(b.centre.x * S, b.centre.y * S, b.radius * S, 0, Math.PI * 2);
+			ctx.setLineDash([8 * dpr, 7 * dpr]);
+			ctx.lineWidth = (isMine ? 3 : 2) * dpr;
+			ctx.strokeStyle = rgba(team.colour, alpha);
+			ctx.stroke();
+			if (isMine) { ctx.fillStyle = rgba(team.colour, .1); ctx.fill(); }
+			ctx.setLineDash([]);
+
+			// path
+			ctx.beginPath();
+			b.points.forEach((p, i) => { i ? ctx.lineTo(p.x * S, p.y * S) : ctx.moveTo(p.x * S, p.y * S); });
+			ctx.lineWidth = 3 * dpr; ctx.strokeStyle = `rgba(29,29,29,${alpha})`; ctx.stroke();
+
+			// points
+			b.points.forEach((p, i) => {
+				const r = (i === 0 ? 12 : 7) * dpr;
+				ctx.beginPath(); ctx.arc(p.x * S, p.y * S, r, 0, Math.PI * 2);
+				ctx.fillStyle = rgba(team.colour, alpha); ctx.fill();
+				ctx.lineWidth = 2 * dpr; ctx.strokeStyle = `rgba(29,29,29,${alpha})`; ctx.stroke();
+				if (isMine && p.by === playerId) {
+					ctx.beginPath(); ctx.arc(p.x * S, p.y * S, r + 7 * dpr, 0, Math.PI * 2);
+					ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#111'; ctx.stroke();
+				}
+			});
+		}
+	}
+
+	// animation loop for timer + status
+	let lastProtectedCount = -1;
+	function frame() {
+		const t = myTeam();
+		if (t && state) {
+			const pc = state.config.captureEnabled ? state.shapes.filter(s => s.protectedUntil > serverNow()).length : 0;
+			if (pc !== lastProtectedCount) { lastProtectedCount = pc; draw(); }
+			const r = state.round;
+			$('modeName').textContent = r.label + (r.phase === 'ended' ? ' · over' : '');
+			let tl = '';
+			if (r.phase === 'running' && r.endsAt) {
+				const left = Math.max(0, Math.ceil((r.endsAt - serverNow()) / 1000));
+				tl = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+			}
+			if ($('modeTime').textContent !== tl) $('modeTime').textContent = tl;
+			const goals = {
+				practice: 'Practice: build a shape together. No capturing yet.',
+				compete: 'Capture rival shapes. More ground = louder section.',
+				cooperate: 'Work together: even out the ground to unlock the groove. Groove ' + Math.round(grooveLevel() * 100) + '%',
+				lobby: '', free: ''
+			};
+			const gl = r.phase === 'running' ? (goals[r.mode] || '') : '';
+			if ($('goal').textContent !== gl) $('goal').textContent = gl;
+			$('switchTeam').style.visibility = r.phase === 'running' ? 'hidden' : 'visible';
+			const st = statusFor(t);
+			const el = $('status');
+			if (el.textContent !== st.text) el.textContent = st.text;
+			el.classList.toggle('mine', st.mine);
+			const now = serverNow();
+			let frac = 0;
+			if (state.round.phase !== 'running') frac = 0;
+			else if (now < t.cooldownUntil && state.config.cooldownMs) frac = (t.cooldownUntil - now) / state.config.cooldownMs;
+			else if (t.turnEndsAt) frac = Math.max(0, (t.turnEndsAt - now) / state.config.turnMs);
+			$('timerFill').style.width = (Math.min(1, frac) * 100).toFixed(1) + '%';
+			$('timerFill').style.opacity = st.mine ? '.95' : '.45';
+		}
+		requestAnimationFrame(frame);
+	}
+	requestAnimationFrame(frame);
+
+	// ---------- tapping ----------
+	cv.addEventListener('pointerdown', (e) => {
+		e.preventDefault();
+		const t = myTeam();
+		if (!t || !state) return;
+		if (t.turnPlayerId !== playerId) { toast(REASONS.notYourTurn); return; }
+		const r = cv.getBoundingClientRect();
+		const S = Math.min(r.width, r.height);
+		const x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
+		socket.emit('tap', { x, y }, (res) => {
+			if (!res || !res.ok) {
+				buzz([80, 40, 80]);
+				flash('flashBad');
+				toast(REASONS[res && res.reason] || 'Try again');
+			} else if (res.kind === 'start') {
+				buzz(25); toast('Shape started: pass it on');
+			} else if (res.kind === 'point') {
+				buzz(25);
+			}
+		});
+	});
+})();
+</script>
+</body>
+</html>

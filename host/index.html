@@ -1,0 +1,203 @@
+<!doctype html>
+<html>
+<head lang='en'>
+	<meta charset='utf-8'>
+	<meta name='viewport' content='width=device-width'>
+	<title>Painted Ground (host)</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200;6..12,500&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="css/site.css">
+	<link rel="stylesheet" href="css/host.css">
+	<script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+	<script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+<body>
+	<!--Loading Overlay-->
+	<div id="loading" class="modal">
+		<div class="modalContent">
+			<h3>Painted Ground: loading audio samples...</h3>
+			<div class="progressBar">
+				<div class="progressBarInner"></div>
+			</div>
+		</div>
+	</div>
+
+	<!--Message over canvas -->
+	<div id="bigMessage">
+		<div id="bigMessageInner">
+		</div>
+	</div>
+
+	<div id="manifestItemTemplate">
+		<div class="manifestItem" id="+++ID+++">
+			<div class="svgHolder">
+			</div>
+			<div class="row">
+				<div class="manifestLabel">
+					<ion-icon name="speedometer-outline"></ion-icon>
+				</div>
+				<div class="manifestValue">
+					+++SPEED+++
+				</div>
+			</div>
+			<div class="row">
+				<div class="manifestLabel">
+					<ion-icon name="information-circle-outline"></ion-icon>
+				</div>
+				<div class="manifestValue">
+					+++PARTTYPE+++
+				</div>
+			</div>
+			<div class="row">
+				<div class="manifestLabel">
+					<ion-icon name="musical-note-outline"></ion-icon>
+				</div>
+				<div class="manifestValue">
+					+++INSTRUMENTS+++
+				</div>
+			</div>
+			<div class="row">
+				<div class="manifestLabel">
+					
+				</div>
+				<div class="manifestValue">
+					<button class="removeShape" data-hash="+++SHAPEHASHRAW+++"><ion-icon name="trash-outline"></ion-icon></button>
+					<button class="muteShape" data-hash="+++SHAPEHASHRAW+++"><div class="led"></div><ion-icon name="volume-mute-outline"></ion-icon></button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<!-- Individual Object Viewer Drop Down-->
+	<div class="column right">	
+		<div id="manifestHeader" class="row">
+			<ion-icon name="shapes-outline"></ion-icon>
+			<ion-icon class="arrow" name="chevron-down-outline"></ion-icon>
+		</div>
+		<div class="block headered" id="manifest">
+			
+		</div>
+
+		<!-- Painted Ground: join + teams -->
+		<div class="block" id="pgPanel">
+			<div class="pgJoin">
+				<img id="pgQr" src="/qr.svg" alt="QR code to join" />
+				<div>
+					<div class="pgTitle">Painted Ground</div>
+					<div class="pgScan">Scan to join, or go to</div>
+					<div id="pgUrl"></div>
+				</div>
+			</div>
+			<div id="pgTeams"></div>
+		</div>
+
+		<div id="arrow">
+			<img src="images/arrow.png" alt="arrow" />
+			<p>Open this panel to see a list of all the shapes and their musical attributes. You can also delete or mute the shapes.</p>
+		</div>
+
+		<div id="rayLogo">
+			<!-- <a href="https://www.rayinteractive.org/"> -->
+				<img src="images/ray_logo.png" />
+			<!-- </a> -->
+		</div>
+	</div>
+	<!--Main Canvas Body -->
+	<div id="mainSVGContainer">
+			
+	</div>
+	<!--Left Side Column-->
+	<div class="column">
+		<div class="block">
+			<!--Menu-->
+		    <button id="start"><div class="led"></div><div id="playStates">
+		    	<ion-icon class="paused" name="play-outline"></ion-icon>
+		    	<ion-icon class="playing" name="pause-outline"></ion-icon>
+		    </div></button>
+		    <!-- <button id="thin"><ion-icon name="remove-circle-outline"></ion-icon></button> -->
+		    <button id="prune"><div class="led"></div><ion-icon name="remove-circle-outline"></ion-icon></button>
+		    <button id="newmov"><ion-icon name="color-wand-outline"></ion-icon></button>
+		    <button id="reset"><ion-icon name="refresh-outline"></ion-icon></button>
+		</div>
+
+		
+		<!--Structured Ending of Music Controls-->
+		<div class="block">
+			
+		    <button id="stopCrescendo"><div class="led"></div><ion-icon name="trending-up-outline"></ion-icon><ion-icon name="stop-outline"></ion-icon></button>
+		    <button id="stopDiluendo"><div class="led"></div><ion-icon name="trending-down-outline"></ion-icon><ion-icon name="stop-outline"></ion-icon></button>
+
+		    <button id="toggleAI" style="display:none"><div class="led"></div><ion-icon name="git-branch-outline"></ion-icon></button>
+
+		</div>
+		<!--Color Palette (hidden: each team has its own instrument)-->
+		<div class="block" id="samPalette" style="display:none">
+			
+		    <button class="color active" data-insttype="tunedPerc"><div class="led"></div><ion-icon name="color-palette-outline"></ion-icon></button>
+		    <button class="color" data-insttype="woodwind"><div class="led"></div><ion-icon name="color-palette-outline"></ion-icon></button>
+		    <button class="color" data-insttype="brass"><div class="led"></div><ion-icon name="color-palette-outline"></ion-icon></button>
+		    <button class="color" data-insttype="strings"><div class="led"></div><ion-icon name="color-palette-outline"></ion-icon></button>
+			<button class="color" data-insttype="percussion"><div class="led"></div><ion-icon name="color-palette-outline"></ion-icon></button>
+
+		</div>
+		<!-- Movement and BPM -->
+		<div class="block">
+			<div class="row">
+				<div class="label"><ion-icon name="speedometer-outline"></div>
+	    		<div class="value" id="global_bpm">&nbsp;</div>
+			
+				<div class="label"><ion-icon name="finger-print-outline"></div>
+	    		<div class="value" id="global_movementType">&nbsp;</div>
+			</div>
+	    </div>
+		<!-- Painted Ground: rounds -->
+		<div class="block" id="pgRound">
+			<div class="pgRoundTop">
+				<div><div id="pgMode">Waiting to start</div><div id="pgModeSub"></div></div>
+				<div id="pgTimer"></div>
+			</div>
+			<div id="pgGroove"><span>Groove</span><div class="pgGrooveBar"><div id="pgGrooveFill"></div></div></div>
+			<div class="pgButtons">
+				<button data-mode="practice">Practice</button>
+				<button data-mode="compete">Compete</button>
+				<button data-mode="cooperate">Cooperate</button>
+			</div>
+			<div class="pgButtons pgSmall">
+				<button id="pgEnd">End round</button>
+				<button id="pgLobby">Lobby</button>
+				<button id="pgSetupBtn">Setup</button>
+			</div>
+		</div>
+		<!--Message box for user guidance-->
+		<div id="messageTarget"></div>
+
+		<div id="logos">
+			<!-- <a href="https://katesteenhauer.com/painting-music/"> -->
+				<img src="images/pm_logo.png" />
+			<!-- </a> -->
+		</div>		
+    </div>
+	<div id="pgResults"><div class="pgCard"><div id="pgResTitle"></div><div id="pgResSub"></div><div id="pgResBars"></div></div></div>
+
+	<div id="pgSetup">
+		<div class="pgCard">
+			<h2>Setup</h2>
+			<label class="pgRow">Teams
+				<select id="pgTeamCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+			</label>
+			<div id="pgTeamRows"></div>
+			<div class="pgDur">
+				<label>Practice <input type="number" id="pgDurPractice" min="10" max="1800"> s</label>
+				<label>Compete <input type="number" id="pgDurCompete" min="10" max="1800"> s</label>
+				<label>Cooperate <input type="number" id="pgDurCooperate" min="10" max="1800"> s</label>
+			</div>
+			<p class="pgNote">Saving clears the canvas. Players on a removed team go back to the team picker. Setup is locked while a round is running.</p>
+			<div class="pgButtons"><button id="pgSetupCancel">Cancel</button><button id="pgSetupSave">Save</button></div>
+		</div>
+	</div>
+
+	<div id="pgUnlock"><div><strong>Click to start sound</strong><span>Browsers only play audio after a click on this screen.</span></div></div>
+	<div id="pgOfflineMsg">Lost connection to the server, reconnecting…</div>
+	<script src='bundle.js?v=1'></script>
+</body>
+</html>

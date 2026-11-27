@@ -1,0 +1,585 @@
+html {
+    height: 100%;
+}
+body {
+    font-family: 'Nunito Sans', 'Helvetica Neue', Arial, sans-serif;
+    color: white;
+    font-weight: 200;
+    background-color: #222222;
+    margin: 0px;
+    background: rgb(68,68,68);
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(41,41,41,1) 0%, rgba(19,19,19,1) 100%);
+}
+
+circle {
+    transition:  transform 0.33s;
+    transform-origin: 50% 50%;
+    transform-box: fill-box;
+}
+circle.firstPoint:hover {
+    transform: scale(1.33);
+}
+
+.block.message.highlight {
+    background-color: #ddddff;
+    color: black;
+    border: 1px solid black;
+}
+
+
+
+#bigMessage {
+  position: relative;
+  width: 100vh;
+  height: 100vh;
+  margin: 0 auto;
+  pointer-events: none;
+  z-index: 10;
+}
+
+
+#bigMessageInner {
+    transition: opacity 0.3s;
+    font-size: 50px;
+    line-height: 1.12;
+    color: #ccc;
+    margin-left: 100px;
+    margin-right: 100px;
+    text-align: center;
+    position: relative;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.0;
+}
+
+
+#bigMessageInner.visible {
+    opacity: 1.0;
+}
+
+#manifestItemTemplate {
+    display: none;
+}
+
+.manifestItem {
+    margin-bottom: 15px;
+    padding-bottom: 5px;
+    border-bottom:  1px solid #777777;
+
+    position: relative;
+}
+.manifestRow {
+    clear: both;
+    position: relative;
+}
+.manifestItemProp {
+    font-weight: bold;
+    width: 120px;
+    position: absolute;
+}
+.manifestItemVal {
+    margin-left: 130px;
+    word-break: break-all;
+}
+
+svg {
+    background-color: white;
+}
+
+svg.newmovement {
+
+  animation-duration: 0.25s;
+  animation-name: flash;
+}
+
+@keyframes flash {
+  from {
+    background-color: white;
+  }
+
+  50% {
+    background-color: #333;
+    filter: blur(20px);
+  }
+
+  to {
+    background-color: white;
+  }
+}
+
+svg.main {
+    
+    display: block;
+    margin: 0 auto;
+    height: 100%;
+    width: auto;
+}
+
+#mainSVGContainer {
+    width: auto;
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 25px;
+    bottom: 25px;
+    z-index: 0;
+}
+
+svg, .block {
+    border-radius: 10px;
+}
+
+.block {
+    background-color: #444444;
+    padding: 15px;
+    margin-bottom: 25px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: 80.5vh;
+    scrollbar-color:  black #222222;
+}
+
+
+
+.block::-webkit-scrollbar {
+    width: 1em;
+}
+ 
+.block::-webkit-scrollbar-track {
+    -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.3);
+  background-color:#222222
+}
+ 
+.block::-webkit-scrollbar-thumb {
+  background-color: black;
+  outline: 1px solid slategrey;
+}
+
+.cog {
+    display: none;
+}
+
+.hr {
+    margin-top: 10px;
+    padding-bottom: 10px;
+    border-top: 1px solid #666666;
+    height: 1px;
+}
+
+.column {
+    position: fixed;
+    left: 25px;
+    top: 25px;
+    z-index: 10000;
+    width: 390px;
+}
+
+.column.right {
+    left: auto;
+    right: 25px;
+}
+
+button {
+    border-radius: 5px;
+    background-color: #222222;
+    color: white;
+    border-width: 0;
+    padding: 10px;
+    font-size: 40px;
+    line-height: 30px;
+    position: relative;
+    margin-right: 10px;
+}
+
+
+.led {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: #005500;
+    transition: box-shadow 0.25s, background-color 0.25s;
+}
+.led.on, .color.active .led {
+    background-color: #22ff22;
+      box-shadow: 0 0 10px 5px #22ff22;
+}
+
+.color ion-icon {
+    pointer-events: none;
+}
+
+button.awaitingSync {
+    background-color: #993333;
+}
+
+.manifestItem .led, #stopDiluendo .led, #stopCrescendo .led {
+    
+    background-color: #550000;
+}
+.manifestItem .led.on, #stopDiluendo .led.on, #stopCrescendo .led.on {
+    background-color: #ff2222;
+      box-shadow: 0 0 10px 5px #ff2222;
+}
+
+#toggleAI {
+    float: right;
+    display: none;
+}
+
+.ghost {
+    filter:  blur(8px);
+}
+
+
+#playStates ion-icon.playing {
+    display: none;
+}
+
+.label {
+    width: 12.5%;
+    float: left;
+}
+.value {
+    width: 37.5%;
+    float: left;
+    font-size: 26px;
+    line-height: 36px;
+}
+
+.label ion-icon {
+    font-size: 26px;
+    line-height: 30px;
+position: relative;
+top: 4px;
+}
+.row::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+
+.manifestLabel {
+    width: 50px;
+    float: left;
+}
+
+.manifestLabel ion-icon {
+    font-size: 30px;
+    color:  #cccccc;
+}
+.manifestValue {
+    font-size: 24px;
+    float: left;
+}
+
+.svgHolder {
+    position: absolute;
+}
+
+.manifestItem .row {
+    margin-left: 100px;
+    margin-bottom: 5px;
+}
+
+.manifestItem:last-of-type {
+    border-bottom-width: 0;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+.manifestItem button {
+    border-radius: 5px;
+    
+    font-size: 25px;
+    line-height: 20px;
+    position: relative;
+    margin-right: 5px;
+    margin-top: 12px;
+}
+
+g {
+    transition: blur 0.5s, opacity 0.5s, transform 0.5s linear, filter 0.3s;
+}
+.inactiveShape {
+    filter: blur(10px);
+    opacity: 0.5;
+}
+
+.activeShape {
+    filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+}
+
+#manifest {
+    display: none;
+    z-index: 100;
+    position: relative;
+}
+
+#manifestHeader {
+    background-color: #111111;
+    position: relative;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    padding-bottom: 15px;
+}
+#manifestHeader.down {
+
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+#manifestHeader ion-icon {
+    font-size: 40px;
+    float: left;
+    margin-left: 15px;
+    margin-top: 15px;
+    margin-right: 15px;
+}
+#manifestHeader ion-icon.arrow {
+    float: right;
+}
+
+.block.headered {
+
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+#logos {
+
+    width: 370px;
+    position: fixed;
+    bottom: 30px;
+    top: auto;
+    left: 25px;
+}
+
+#logos img {
+    width: 50%;
+    display: block;
+}
+
+#rayLogo {
+
+    position: fixed;
+    width: 390px;
+    bottom: 30px;
+}
+
+#rayLogo img {
+
+    width: 100px;
+    float: right;
+}
+
+button.color {
+    opacity: 0.5;
+    transition:  opacity 0.3s;
+}
+
+button.color.disabled {
+    opacity: 0.1;
+}
+
+button.color.active {
+    opacity: 1.0;
+}
+
+ion-icon {
+    background-size: 100%;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-image: url(../icons/svg/accessibility-outline.svg); 
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    filter: invert(1);
+}
+
+ion-icon[name="speedometer-outline"] {
+    background-image: url(../icons/svg/speedometer-outline.svg);
+}
+
+ion-icon[name="information-circle-outline"] {
+    background-image: url(../icons/svg/information-circle-outline.svg);
+}
+
+ion-icon[name="musical-note-outline"] {
+    background-image: url(../icons/svg/musical-note-outline.svg);
+}
+
+ion-icon[name="chevron-down-outline"] {
+    background-image: url(../icons/svg/chevron-down-outline.svg);
+}
+
+ion-icon[name="shapes-outline"] {
+    background-image: url(../icons/svg/shapes-outline.svg);
+}
+
+ion-icon[name="hourglass-outline"] {
+    background-image: url(../icons/svg/hourglass-outline.svg);
+}
+
+ion-icon[name="finger-print-outline"] {
+    background-image: url(../icons/svg/finger-print-outline.svg);
+}
+
+ion-icon[name="play-outline"] {
+    background-image: url(../icons/svg/play-outline.svg);
+}
+
+ion-icon[name="pause-outline"] {
+    background-image: url(../icons/svg/pause-outline.svg);
+}
+
+ion-icon[name="remove-circle-outline"] {
+    background-image: url(../icons/svg/remove-circle-outline.svg);
+}
+
+ion-icon[name="color-wand-outline"] {
+    background-image: url(../icons/svg/color-wand-outline.svg);
+}
+
+ion-icon[name="trending-up-outline"] {
+    background-image: url(../icons/svg/trending-up-outline.svg);
+}
+
+ion-icon[name="trending-down-outline"] {
+    background-image: url(../icons/svg/trending-down-outline.svg);
+}
+
+ion-icon[name="stop-outline"] {
+    background-image: url(../icons/svg/stop-outline.svg);
+}
+
+ion-icon[name="color-palette-outline"] {
+    background-image: url(../icons/svg/color-palette-outline.svg);
+}
+
+ion-icon[name="trash-outline"] {
+    background-image: url(../icons/svg/trash-outline.svg);
+}
+
+ion-icon[name="volume-mute-outline"] {
+    background-image: url(../icons/svg/volume-mute-outline.svg);
+}
+
+ion-icon[name="refresh-outline"] {
+    background-image: url(../icons/svg/refresh-outline.svg);
+}
+
+ion-icon[name="refresh-circle-outline"] {
+    background-image: url(../icons/svg/refresh-circle-outline.svg);
+}
+ion-icon[name="git-branch-outline"] {
+    background-image: url(../icons/svg/git-branch-outline.svg);
+}
+
+button#reset, button#toggleAI {
+    float: right;
+    margin-right: 0;
+}
+
+.modal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1000001;
+    background-color: rgba(0, 0, 0, 0.8);
+    transition: opacity 0.5s;
+}
+
+.modalContent {
+    position: relative;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.progressBar {
+    width: 300px;
+    margin: 0 auto;
+    border-radius: 6px;
+    height: 30px;
+    overflow: hidden;
+    border: 1px solid white;
+    position: relative;
+}
+
+.modalContent h3 {
+    text-align: center;
+    margin: 0;
+    padding: 0;
+    margin-bottom: 10px;
+}
+
+.progressBarInner {
+    height: 26px;
+    background-color: white;
+    border-radius: 5px;
+    width: 0;
+    margin-top: 2px;
+    margin-left: 2px;
+    margin-right: 1px;
+}
+
+#arrow {
+
+    position: absolute;
+    top: 65px;
+    z-index: 0;
+}
+
+#arrow img {
+    display: block;
+    margin: 0 auto;
+    width: 10%;
+    float: right;
+    margin-top: 30px;
+    margin-right: 12.5%;
+}
+
+.block.message {
+    transition:  opacity 0.25s;
+    opacity:  0;
+    position: relative;
+}
+
+#arrow p {
+
+    width: 60%;
+    margin-left: 12.5%;
+}
+
+.block.message p {
+    margin: 0;
+    padding: 0;
+    margin-top: 5px;
+    margin-bottom: 5px;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+
+#arrow p, .block.message p {
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+a.closeMessage {
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    text-decoration: none;
+    color: white;
+    background-color: black;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    text-align: center;
+}

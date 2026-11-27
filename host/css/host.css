@@ -1,0 +1,104 @@
+/* Painted Ground additions to Sam's host layout */
+#pgPanel { padding: 14px; }
+.pgJoin { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+#pgQr { width: 132px; height: 132px; background: #fff; border-radius: 6px; padding: 4px; flex: none; }
+.pgTitle { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+.pgScan { font-size: 13px; opacity: .7; }
+#pgUrl { font-size: 15px; font-weight: 500; word-break: break-all; margin-top: 2px; }
+#pgTeams { display: grid; gap: 6px; }
+.pgTeam {
+	display: grid; grid-template-columns: 22px 1fr auto; grid-template-areas: "sw nm ct" "sw sh turn";
+	column-gap: 10px; row-gap: 1px; align-items: center;
+	padding: 7px 8px; border-radius: 6px; background: rgba(255,255,255,.04);
+}
+.pgSw { grid-area: sw; width: 22px; height: 22px; border-radius: 5px; align-self: center; }
+.pgNm { grid-area: nm; font-weight: 500; font-size: 15px; }
+.pgNm small { opacity: .6; margin-left: 6px; font-size: 12px; font-weight: 200; }
+.pgCt { grid-area: ct; font-variant-numeric: tabular-nums; font-size: 14px; }
+.pgShapes { grid-area: sh; font-size: 11px; letter-spacing: 2px; opacity: .8; }
+.pgTurn { grid-area: turn; font-size: 12px; opacity: .75; text-align: right; }
+
+#pgUnlock {
+	position: fixed; inset: 0; z-index: 1000002; display: none; align-items: center; justify-content: center;
+	background: rgba(0,0,0,.72); cursor: pointer; text-align: center;
+}
+#pgUnlock.on { display: flex; }
+#pgUnlock strong { display: block; font-size: 44px; font-weight: 500; margin-bottom: 8px; }
+#pgUnlock span { opacity: .7; font-size: 16px; }
+
+#pgOfflineMsg { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 1000003; background: #c0392b; color: #fff; text-align: center; padding: 6px; font-size: 14px; }
+body.pgOffline #pgOfflineMsg { display: block; }
+
+/* Sam's bass target and centre-of-gravity markers: inactive in Painted Ground (bass stays a host layer) */
+.bassTarget, .cog { display: none; }
+
+/* ---------- stage 3: rounds ---------- */
+#pgRound { padding: 14px; }
+.pgRoundTop { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+#pgMode { font-size: 24px; font-weight: 500; }
+#pgModeSub { font-size: 12px; opacity: .65; margin-top: 2px; max-width: 230px; }
+#pgTimer { font-size: 38px; font-weight: 200; font-variant-numeric: tabular-nums; }
+#pgTimer.low { color: #ff8a65; }
+.pgButtons { display: flex; gap: 6px; margin-top: 8px; }
+.pgButtons button {
+	flex: 1; padding: 9px 6px; border: 0; border-radius: 6px; cursor: pointer;
+	background: rgba(255,255,255,.1); color: inherit; font: inherit; font-size: 14px;
+}
+.pgButtons button:hover { background: rgba(255,255,255,.18); }
+.pgButtons button.on { background: #f4f1ea; color: #1b1b1b; }
+.pgButtons button:disabled { opacity: .35; cursor: default; }
+.pgSmall button { font-size: 12px; padding: 6px; }
+#pgGroove { display: none; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+#pgGroove.on { display: flex; }
+.pgGrooveBar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+#pgGrooveFill { height: 100%; width: 0; background: #f4f1ea; transition: width .6s; }
+
+/* results card over the canvas */
+#pgResults { position: fixed; inset: 0; z-index: 1000001; display: none; align-items: center; justify-content: center; pointer-events: none; }
+#pgResults.on { display: flex; }
+.pgCard { background: rgba(24,24,24,.94); border-radius: 14px; padding: 26px 30px; min-width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+#pgResults .pgCard { pointer-events: auto; }
+#pgResTitle { font-size: 40px; font-weight: 500; margin-bottom: 4px; }
+#pgResSub { opacity: .7; margin-bottom: 16px; }
+.pgResRow { display: grid; grid-template-columns: 110px 1fr 54px; gap: 10px; align-items: center; margin: 7px 0; font-size: 16px; }
+.pgResBar { height: 14px; border-radius: 7px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pgResBar div { height: 100%; }
+.pgResPct { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* setup modal */
+#pgSetup { position: fixed; inset: 0; z-index: 1000004; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+#pgSetup.on { display: flex; }
+#pgSetup h2 { margin: 0 0 14px; font-weight: 500; }
+#pgSetup input, #pgSetup select { font: inherit; background: #2b2b2b; color: #f4f1ea; border: 1px solid #444; border-radius: 6px; padding: 5px 7px; }
+.pgRow { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.pgTeamRow { display: grid; grid-template-columns: 40px 1fr 150px; gap: 8px; margin-bottom: 7px; }
+.pgTeamRow input[type=color] { width: 40px; height: 34px; padding: 2px; }
+.pgDur { display: flex; gap: 12px; margin: 12px 0 6px; flex-wrap: wrap; }
+.pgDur input { width: 64px; }
+.pgNote { font-size: 12px; opacity: .6; max-width: 460px; }
+
+/* ---------- layout: narrower columns, canvas always between them ---------- */
+.column { width: 300px; }
+#mainSVGContainer { left: 340px; right: 340px; }
+#arrow { display: none; }        /* Sam's tip about the shapes panel; the teams panel sits there now */
+#pgPanel { margin-top: 12px; }
+#manifest + #pgPanel { margin-top: 0; }
+.column .block button { font-size: 32px; }
+#pgQr { width: 112px; height: 112px; }
+.pgTitle { font-size: 19px; }
+.pgTeam { padding: 5px 8px; }
+.pgCard { min-width: 360px; }
+@media (max-height: 820px) {
+	#logos { transform: scale(.75); transform-origin: bottom left; }
+}
+/* keep the square canvas inside the space between the columns (Sam's sizes it by height only) */
+#mainSVGContainer { display: flex; align-items: center; justify-content: center; }
+svg.main { height: auto; width: auto; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1; flex: 0 1 auto; }
+@supports (width: min(1px, 2px)) {
+	svg.main { width: min(100%, calc(100vh - 50px)); height: auto; }
+}
+/* round buttons: override Sam's big icon-button style */
+#pgRound .pgButtons button { font-size: 14px; line-height: 1.2; padding: 9px 4px; }
+#pgRound .pgSmall button { font-size: 12px; padding: 6px 4px; }
+#pgSetup button { font-size: 15px; line-height: 1.2; padding: 9px 14px; }
+#rayLogo { width: 300px; }
