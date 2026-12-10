@@ -43,7 +43,9 @@ Each new round clears the canvas. **End round** stops a round early; **Lobby** c
 
 - Players pick a team (max 6 per team). Teams take turns in a fixed order, one tap per turn, 8 seconds each before it skips.
 - The first tap opens a ring; every point must land inside it. A tap that would cross a line, land outside the ring or sit on another point is rejected (the phone buzzes).
-- Tap the big first point to finish (at least 3 points, and everyone in the team has had a turn). Shapes under 1% of the canvas fizzle.
+- To finish, press **Finish** (next to the status line on your turn) or tap the big first point (at least 3 points, and everyone in the team has had a turn). Until then the Finish button is greyed out and says what it's waiting for. When finishing is allowed, a dashed white circle shows how big the tap-to-finish area around the first point is. Shapes under 1% of the canvas fizzle.
+- Zig-zag shapes: if the straight line back to the start would cross the path, the shape is no longer refused. The points are reordered into an outline that doesn't cross itself (every point is kept, the first point stays first), and the phone says "lines untangled". The faint fill on your team's phones shows what the shape will look like if you finish now.
+- Your turn: phones vibrate (Android), flash the screen and pulse a frame around the edge, and buzz again halfway through the turn if you haven't tapped. The status line says "You're next!" one turn ahead. iPhones can't vibrate from a web page, so they get a short chime instead (toggle "sound on/off" at the top; it follows the phone's silent switch). Phones also ask to keep the screen on so they don't lock while waiting (this needs https, so it works on Render but not over plain http on a laptop).
 - 2 second breath between a team's shapes. At most 5 shapes per team: a 6th removes the team's oldest.
 - Each team plays its own instrument family through Sam's engine. Team shapes never become the bass.
 
@@ -58,7 +60,7 @@ Each new round clears the canvas. **End round** stops a round early; **Lobby** c
 
 ## Changing things
 
-- Rules (turn time, ring size, caps): `CONFIG` at the top of `game.js`. What each mode changes: `MODES` in `game.js`.
+- Rules (turn time, ring size, caps, `closeRadius` for the tap-to-finish area): `CONFIG` at the top of `game.js`. What each mode changes: `MODES` in `game.js`.
 - Team names, colours, instruments and round lengths: the **Setup** button on the host screen (defaults in `DEFAULT_TEAMS` and `DEFAULT_DURATIONS` in `game.js`).
 - The groove pattern: `host-src/modules/groove.js`.
 - After editing anything in `host-src/`, run `npm run build`.

@@ -37,15 +37,47 @@
 
 	/* game */
 	#game { padding-top: 12px; }
-	.top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+	.top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+	.top > div:first-child { min-width: 0; }
 	.teamName { font-weight: 800; font-size: 20px; }
 	.teamInst { opacity: .8; font-size: 14px; }
 	#switchTeam { background: none; border: 0; color: inherit; opacity: .7; text-decoration: underline; font: inherit; font-size: 13px; padding: 4px; }
+	#statusRow { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; min-height: 56px; }
 	#status {
-		margin: 10px 0 6px; min-height: 52px; font-size: 19px; line-height: 1.25; font-weight: 700;
+		flex: 1; font-size: 19px; line-height: 1.25; font-weight: 700;
 		display: flex; align-items: center;
 	}
 	#status.mine { font-size: 21px; }
+	/* Finish button: closes the shape without having to hit the first point */
+	#finish {
+		flex: none; display: none; flex-direction: column; align-items: center; justify-content: center;
+		min-width: 104px; min-height: 56px; padding: 6px 16px; border: 0; border-radius: 14px;
+		background: var(--ink); color: var(--team); font: inherit; font-weight: 800; font-size: 19px; line-height: 1.1;
+		cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.25);
+	}
+	#finish.on { display: flex; }
+	#finish[disabled] { opacity: .4; box-shadow: none; }
+	#finish small { font-size: 11px; font-weight: 700; opacity: .85; margin-top: 2px; }
+	#finish.pop { animation: pop .45s ease-out; }
+	@keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+	/* your-turn alert: a frame around the whole screen while it's your turn, and a flash when it starts */
+	#turnFrame { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity .2s; }
+	body.myTurn #turnFrame { opacity: 1; animation: framePulse 1.1s ease-in-out infinite; }
+	@keyframes framePulse {
+		0%, 100% { box-shadow: inset 0 0 0 7px var(--ink); }
+		50% { box-shadow: inset 0 0 0 16px var(--ink); }
+	}
+	#turnFlash { position: fixed; inset: 0; pointer-events: none; z-index: 41; background: var(--ink); opacity: 0; }
+	#turnFlash.go { animation: turnFlash .8s ease-out; }
+	@keyframes turnFlash { 0% { opacity: .8; } 100% { opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) {
+		body.myTurn #turnFrame { animation: none; box-shadow: inset 0 0 0 10px var(--ink); }
+		#turnFlash.go { animation-duration: .4s; }
+		#finish.pop { animation: none; }
+	}
+	.topBtns { display: flex; gap: 4px; flex: none; }
+	#soundBtn { background: none; border: 0; color: inherit; opacity: .7; text-decoration: underline; font: inherit; font-size: 13px; padding: 4px; }
 	#timer { height: 8px; border-radius: 4px; background: rgba(0,0,0,.18); overflow: hidden; margin-bottom: 10px; }
 	#timerFill { height: 100%; width: 0; background: currentColor; opacity: .85; }
 	#wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; }
@@ -79,6 +111,8 @@
 </head>
 <body>
 <div id="conn">Reconnecting…</div>
+<div id="turnFrame"></div>
+<div id="turnFlash"></div>
 
 <section class="screen on" id="join">
 	<h1>Painted Ground</h1>
@@ -89,15 +123,18 @@
 <section class="screen" id="game">
 	<div class="top">
 		<div><span class="teamName" id="tName"></span> <span class="teamInst" id="tInst"></span></div>
-		<button id="switchTeam">change team</button>
+		<div class="topBtns"><button id="soundBtn"></button><button id="switchTeam">change team</button></div>
 	</div>
 	<div id="modeBar"><span id="modeName"></span><span id="modeTime"></span></div>
 	<div id="goal"></div>
-	<div id="status">Connecting…</div>
+	<div id="statusRow">
+		<div id="status">Connecting…</div>
+		<button id="finish"><span>Finish</span><small id="finishSub"></small></button>
+	</div>
 	<div id="timer"><div id="timerFill"></div></div>
 	<div id="wrap"><canvas id="cv"></canvas><div id="toast"></div></div>
 	<div id="order"></div>
-	<div class="hint">On your turn: tap inside the ring to add a point. To finish, tap the big first point (everyone needs a turn first). In Compete, cover more than half of another team's shape to capture it; dashed shapes are protected for a few seconds. The more ground your team holds, the louder your section.</div>
+	<div class="hint">On your turn: tap inside the ring to add a point. To finish, press <b>Finish</b> or tap the big first point (everyone needs a turn first). If the lines would cross, the shape is tidied up when it closes; the faint fill shows what it will look like. In Compete, cover more than half of another team's shape to capture it; dashed shapes are protected for a few seconds. The more ground your team holds, the louder your section.</div>
 </section>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -115,7 +152,6 @@
 
 	let state = null;
 	let clockOffset = 0;        // serverNow - Date.now()
-	let lastTurnMine = false;
 	const $ = (id) => document.getElementById(id);
 
 	const REASONS = {
@@ -126,7 +162,8 @@
 		crossing: 'That line would cross the shape',
 		needMorePoints: 'Need at least 3 points to finish',
 		everyoneFirst: 'Everyone needs a turn before finishing',
-		tooManyPoints: 'Shape is full: tap the first point to finish',
+		tooManyPoints: 'Shape is full: press Finish',
+		noBuild: 'Start a shape first',
 		teamFull: 'That team is full',
 		locked: "You can't change team during a round",
 		notStarted: 'Wait for the host to start',
@@ -143,9 +180,9 @@
 		render();
 	});
 
-	socket.on('shapeAdded', ({ shape }) => {
+	socket.on('shapeAdded', ({ shape, untangled }) => {
 		const t = myTeam();
-		if (t && shape.teamId === t.id) { toast('Shape placed!'); flash('flashGood'); }
+		if (t && shape.teamId === t.id) { toast(untangled ? 'Shape placed (lines untangled)' : 'Shape placed!'); flash('flashGood'); }
 	});
 	socket.on('fizzle', ({ teamId }) => {
 		const t = myTeam();
@@ -200,6 +237,70 @@
 		w.classList.add(cls); setTimeout(() => w.classList.remove(cls), 450);
 	}
 	function buzz(pattern) { try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {} }
+
+	// ---------- your-turn alert ----------
+	// Android phones vibrate. iPhones can't vibrate from a web page at all (Safari has no Vibration API),
+	// so every phone also gets a screen flash and a pulsing frame, and can turn on a short chime.
+	const canVibrate = typeof navigator.vibrate === 'function';
+	let soundOn = !canVibrate;  // default: chime on where there is no vibration (iPhones)
+	try { const s = localStorage.getItem('pg_sound'); if (s !== null) soundOn = s === '1'; } catch (e) {}
+	function renderSoundBtn() { $('soundBtn').textContent = soundOn ? 'sound on' : 'sound off'; }
+	renderSoundBtn();
+	$('soundBtn').onclick = () => {
+		soundOn = !soundOn;
+		try { localStorage.setItem('pg_sound', soundOn ? '1' : '0'); } catch (e) {}
+		renderSoundBtn();
+		if (soundOn) chime();
+	};
+
+	// audio has to be unlocked by a tap before it can play later on its own
+	let actx = null;
+	function unlockAudio() {
+		try {
+			if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+			if (actx && actx.state === 'suspended') actx.resume();
+		} catch (e) {}
+	}
+	function chime() {
+		if (!soundOn || !actx || actx.state !== 'running') return;
+		try {
+			const t0 = actx.currentTime;
+			[[988, 0], [1319, 0.11]].forEach(([f, dt]) => {
+				const o = actx.createOscillator(), g = actx.createGain();
+				o.type = 'sine'; o.frequency.value = f;
+				g.gain.setValueAtTime(0.0001, t0 + dt);
+				g.gain.exponentialRampToValueAtTime(0.18, t0 + dt + 0.01);
+				g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.22);
+				o.connect(g).connect(actx.destination);
+				o.start(t0 + dt); o.stop(t0 + dt + 0.25);
+			});
+		} catch (e) {}
+	}
+
+	// keep the screen on so phones don't lock while waiting for their turn
+	// (works over https, e.g. on Render; plain http on a laptop doesn't allow it)
+	let wakeLock = null, wakePending = false;
+	async function keepAwake() {
+		if (!('wakeLock' in navigator) || wakeLock || wakePending || document.visibilityState !== 'visible') return;
+		wakePending = true;
+		try {
+			wakeLock = await navigator.wakeLock.request('screen');
+			wakeLock.addEventListener('release', () => { wakeLock = null; });
+		} catch (e) {}
+		wakePending = false;
+	}
+	document.addEventListener('pointerdown', () => { unlockAudio(); keepAwake(); }, true);
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') { keepAwake(); if (wasActionable) alertTurn(false); }
+	});
+
+	function alertTurn(strong) {
+		buzz(strong ? [220, 90, 220] : [120, 80, 120]);
+		chime();
+		const f = $('turnFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+	}
+	let wasActionable = false;
+	let remindedFor = 0;
 
 	// ---------- join screen ----------
 	function renderJoin() {
@@ -264,10 +365,6 @@
 			order.appendChild(c);
 		});
 
-		const mine = t.turnPlayerId === playerId;
-		if (mine && !lastTurnMine) buzz(60);
-		lastTurnMine = mine;
-
 		draw();
 	}
 
@@ -284,19 +381,45 @@
 			if (r.mode === 'cooperate' && r.results) return { text: 'Round over. Balance: ' + Math.round((r.results.balance || 0) * 100) + '%', mine: false };
 			return { text: 'Round over', mine: false };
 		}
-		if (now < t.cooldownUntil) return { text: 'Breathe… listen to what you made', mine: false };
+		if (now < t.cooldownUntil) {
+			return { text: t.turnPlayerId === playerId ? 'Breathe… you start the next shape' : 'Breathe… listen to what you made', mine: false };
+		}
 		const idx = t.members.findIndex(m => m.id === t.turnPlayerId);
 		const who = idx > -1 ? 'P' + (idx + 1) : 'someone';
 		if (t.turnPlayerId !== playerId) {
-			return { text: t.build ? `${who} is adding a point…` : `${who} is starting a new shape…`, mine: false };
+			const doing = t.build ? `${who} is adding a point…` : `${who} is starting a new shape…`;
+			return { text: nextUp(t) === playerId ? `You're next! ${doing}` : doing, mine: false };
 		}
 		if (!t.build) return { text: 'Your turn: tap anywhere to start a shape', mine: true };
-		const others = t.members.filter(m => m.connected && m.id !== playerId && !t.build.turnsTaken.includes(m.id));
-		const canClose = t.build.points.length >= 3 && others.length === 0;
 		return {
-			text: canClose ? 'Your turn: add a point, or tap the big first point to finish' : 'Your turn: add a point inside the ring',
+			text: closeInfo(t).closable ? 'Your turn: add a point, or Finish' : 'Your turn: add a point inside the ring',
 			mine: true
 		};
+	}
+
+	// the next connected player after whoever has the turn now
+	function nextUp(t) {
+		const n = t.members.length;
+		const i = t.members.findIndex(m => m.id === t.turnPlayerId);
+		if (i < 0) return null;
+		for (let k = 1; k < n; k++) {
+			const m = t.members[(i + k) % n];
+			if (m.connected) return m.id;
+		}
+		return null;
+	}
+
+	// can I close my team's shape right now? If not, why (shown under the Finish button)
+	function closeInfo(t) {
+		const b = t.build;
+		if (!b) return { closable: false, sub: '' };
+		if (b.points.length < 3) {
+			const need = 3 - b.points.length;
+			return { closable: false, sub: need === 1 ? 'after 1 more point' : `after ${need} more points` };
+		}
+		const others = t.members.filter(m => m.connected && m.id !== playerId && !b.turnsTaken.includes(m.id)).length;
+		if (others) return { closable: false, sub: others === 1 ? 'after 1 more player' : `after ${others} more players` };
+		return { closable: true, sub: '' };
 	}
 
 	function draw() {
@@ -325,6 +448,7 @@
 		}
 
 		// builds in progress (other teams faint, mine strong)
+		const myCloseNow = t.turnPlayerId === playerId && closeInfo(t).closable;
 		for (const team of state.teams) {
 			const b = team.build;
 			if (!b) continue;
@@ -340,6 +464,29 @@
 			ctx.stroke();
 			if (isMine) { ctx.fillStyle = rgba(team.colour, .1); ctx.fill(); }
 			ctx.setLineDash([]);
+
+			// my team: faint preview of the finished shape (already untangled if the lines would cross)
+			if (isMine && b.preview) {
+				ctx.beginPath();
+				b.preview.forEach((p, i) => { i ? ctx.lineTo(p.x * S, p.y * S) : ctx.moveTo(p.x * S, p.y * S); });
+				ctx.closePath();
+				ctx.fillStyle = rgba(team.colour, myCloseNow ? .4 : .18);
+				ctx.fill();
+				ctx.setLineDash([4 * dpr, 5 * dpr]);
+				ctx.lineWidth = 2 * dpr; ctx.strokeStyle = `rgba(29,29,29,${myCloseNow ? .7 : .35})`;
+				ctx.stroke();
+				ctx.setLineDash([]);
+			}
+
+			// my turn and I can close: show how big the tap-to-close target really is
+			if (isMine && myCloseNow) {
+				const f = b.points[0];
+				ctx.beginPath(); ctx.arc(f.x * S, f.y * S, state.config.closeRadius * S, 0, Math.PI * 2);
+				ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
+				ctx.setLineDash([4 * dpr, 4 * dpr]);
+				ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#1d1d1d'; ctx.stroke();
+				ctx.setLineDash([]);
+			}
 
 			// path
 			ctx.beginPath();
@@ -395,6 +542,34 @@
 			else if (t.turnEndsAt) frac = Math.max(0, (t.turnEndsAt - now) / state.config.turnMs);
 			$('timerFill').style.width = (Math.min(1, frac) * 100).toFixed(1) + '%';
 			$('timerFill').style.opacity = st.mine ? '.95' : '.45';
+
+			// your-turn alert: when the turn actually starts (after any breath), and a reminder halfway through
+			const actionable = r.phase === 'running' && t.turnPlayerId === playerId && now >= t.cooldownUntil;
+			if (actionable && !wasActionable) {
+				alertTurn(true);
+				remindedFor = 0;
+			} else if (actionable && t.turnEndsAt && remindedFor !== t.turnEndsAt && t.turnEndsAt - now < state.config.turnMs / 2) {
+				remindedFor = t.turnEndsAt;
+				alertTurn(false);
+			}
+			wasActionable = actionable;
+			document.body.classList.toggle('myTurn', actionable);
+			const title = actionable ? '● Your turn · Painted Ground' : 'Painted Ground';
+			if (document.title !== title) document.title = title;
+
+			// Finish button: shown on my turn while my team has a shape going
+			const fb = $('finish');
+			const showFinish = actionable && !!t.build;
+			const ci = closeInfo(t);
+			fb.classList.toggle('on', showFinish);
+			if (fb.disabled !== !ci.closable) {
+				fb.disabled = !ci.closable;
+				if (ci.closable && showFinish) { fb.classList.remove('pop'); void fb.offsetWidth; fb.classList.add('pop'); }
+			}
+			if ($('finishSub').textContent !== ci.sub) $('finishSub').textContent = ci.sub;
+		} else {
+			wasActionable = false;
+			document.body.classList.remove('myTurn');
 		}
 		requestAnimationFrame(frame);
 	}
@@ -409,18 +584,26 @@
 		const r = cv.getBoundingClientRect();
 		const S = Math.min(r.width, r.height);
 		const x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
-		socket.emit('tap', { x, y }, (res) => {
-			if (!res || !res.ok) {
-				buzz([80, 40, 80]);
-				flash('flashBad');
-				toast(REASONS[res && res.reason] || 'Try again');
-			} else if (res.kind === 'start') {
-				buzz(25); toast('Shape started: pass it on');
-			} else if (res.kind === 'point') {
-				buzz(25);
-			}
-		});
+		socket.emit('tap', { x, y }, onResult);
 	});
+
+	$('finish').addEventListener('click', () => {
+		const t = myTeam();
+		if (!t || t.turnPlayerId !== playerId) return;
+		socket.emit('finish', {}, onResult);
+	});
+
+	function onResult(res) {
+		if (!res || !res.ok) {
+			buzz([80, 40, 80]);
+			flash('flashBad');
+			toast(REASONS[res && res.reason] || 'Try again');
+		} else if (res.kind === 'start') {
+			buzz(25); toast('Shape started: pass it on');
+		} else {
+			buzz(25);
+		}
+	}
 })();
 </script>
 </body>

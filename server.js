@@ -149,6 +149,13 @@ io.on('connection', (socket) => {
 		broadcast();
 	});
 
+	// Finish button: close the team's shape without hitting the first point
+	socket.on('finish', (_, ack) => {
+		const r = game.finish(playerId);
+		if (typeof ack === 'function') ack(r);
+		broadcast();
+	});
+
 	socket.on('disconnect', () => {
 		socketPlayer.delete(socket.id);
 		const n = (playerSockets.get(playerId) || 1) - 1;

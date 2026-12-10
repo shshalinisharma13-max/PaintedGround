@@ -11,7 +11,7 @@ const CONFIG = {
 	maxShapesPerTeam: 5,    // placing a 6th removes the team's oldest shape
 	ringRadius: 0.2,        // build ring around the first point (about 12.5% of the canvas)
 	minArea: 0.01,          // shapes under 1% of the canvas fizzle
-	closeRadius: 0.045,     // how near the first point a tap must be to close the shape
+	closeRadius: 0.065,     // how near the first point a tap must be to close the shape (players can also press Finish)
 	minPointGap: 0.02,      // points closer than this to an existing point are rejected
 	maxPoints: 12,          // after this the team has to close the shape
 
@@ -98,6 +98,37 @@ function crossesPath(pts, a, b, skip) {
 		if (segmentsIntersect(a, b, pts[i], pts[i + 1])) return true;
 	}
 	return false;
+}
+
+// do a->b and c->d cross properly (each one's ends on opposite sides of the other)?
+function properCross(a, b, c, d) {
+	return orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0;
+}
+
+// Turn the points into a closed shape whose edges don't cross, keeping every point and the first
+// point first. A zig-zag path often can't be closed with a straight line back to the start, so
+// instead of refusing we "uncross" it: whenever two edges cross, reverse the run of points between
+// them (a 2-opt move). Each move shortens the outline, so it always finishes, and a shape that was
+// already fine comes back unchanged.
+function untangle(pts) {
+	const p = pts.slice();
+	const n = p.length;
+	if (n < 4) return p;
+	for (let guard = 0; guard < 500; guard++) {
+		let moved = false;
+		for (let i = 0; i < n - 2 && !moved; i++) {
+			for (let j = i + 2; j < n; j++) {
+				if (i === 0 && j === n - 1) continue; // these two edges share the first point
+				if (properCross(p[i], p[i + 1], p[j], p[(j + 1) % n])) {
+					for (let a = i + 1, b = j; a < b; a++, b--) { const tmp = p[a]; p[a] = p[b]; p[b] = tmp; }
+					moved = true;
+					break;
+				}
+			}
+		}
+		if (!moved) break;
+	}
+	return p;
 }
 
 // polygon-clipping helpers
@@ -432,16 +463,40 @@ class Game {
 
 	// ----- drawing -----
 
-	tap(playerId, x, y) {
+	// shared checks for anything a player does on their turn: returns { team } or { error }
+	turnCheck(playerId) {
 		const p = this.players.get(playerId);
-		if (!p || !p.teamId) return { ok: false, reason: 'notInTeam' };
+		if (!p || !p.teamId) return { error: { ok: false, reason: 'notInTeam' } };
 		const team = this.teams.get(p.teamId);
-		const t = this.now();
+		if (!team) return { error: { ok: false, reason: 'notInTeam' } };
+		if (!this.isRunning()) return { error: { ok: false, reason: this.round.phase === 'ended' ? 'roundOver' : 'notStarted' } };
+		if (this.currentTurnId(team) !== playerId) return { error: { ok: false, reason: 'notYourTurn' } };
+		if (this.now() < team.cooldownUntil) return { error: { ok: false, reason: 'cooldown' } };
+		return { team };
+	}
 
-		if (!this.isRunning()) return { ok: false, reason: this.round.phase === 'ended' ? 'roundOver' : 'notStarted' };
-		if (this.currentTurnId(team) !== playerId) return { ok: false, reason: 'notYourTurn' };
-		if (t < team.cooldownUntil) return { ok: false, reason: 'cooldown' };
+	// why this player can't close their team's shape right now (null = they can)
+	closeBlocker(team, playerId) {
+		const b = team.build;
+		if (!b) return 'noBuild';
+		if (b.points.length < 3) return 'needMorePoints';
+		const waiting = this.connectedMembers(team).filter(id => !b.turnsTaken.has(id) && id !== playerId);
+		if (waiting.length) return 'everyoneFirst';
+		return null;
+	}
+
+	// the Finish button on the phone: close the shape without having to hit the first point
+	finish(playerId) {
+		const { team, error } = this.turnCheck(playerId);
+		if (error) return error;
+		return this.tryClose(team, playerId);
+	}
+
+	tap(playerId, x, y) {
+		const { team, error } = this.turnCheck(playerId);
+		if (error) return error;
 		if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return { ok: false, reason: 'outsideCanvas' };
+		const t = this.now();
 
 		const q = { x, y };
 
@@ -462,9 +517,14 @@ class Game {
 		const b = team.build;
 		const pts = b.points;
 
-		// tap on the first point = try to close
-		if (dist(q, pts[0]) <= this.config.closeRadius) {
-			return this.tryClose(team, playerId);
+		// tap on (or near) the first point = close, if the team is allowed to.
+		// If it isn't allowed yet, a tap that isn't right on top of the first point just adds a point,
+		// so the bigger close target doesn't steal space from the ring.
+		const dFirst = dist(q, pts[0]);
+		if (dFirst <= this.config.closeRadius) {
+			const why = this.closeBlocker(team, playerId);
+			if (!why) return this.tryClose(team, playerId);
+			if (dFirst < this.config.minPointGap) return { ok: false, reason: why };
 		}
 
 		if (dist(q, b.centre) > b.radius) return { ok: false, reason: 'outsideRing' };
@@ -483,17 +543,13 @@ class Game {
 	}
 
 	tryClose(team, playerId) {
-		const b = team.build;
-		const pts = b.points;
-		if (pts.length < 3) return { ok: false, reason: 'needMorePoints' };
+		const why = this.closeBlocker(team, playerId);
+		if (why) return { ok: false, reason: why };
 
-		const waiting = this.connectedMembers(team).filter(id => !b.turnsTaken.has(id) && id !== playerId);
-		if (waiting.length) return { ok: false, reason: 'everyoneFirst' };
-
-		// closing edge last->first must not cross the path (skip the two edges touching its ends)
-		if (pts.length > 3 && crossesPath(pts, pts[pts.length - 1], pts[0], [0, pts.length - 2])) {
-			return { ok: false, reason: 'crossing' };
-		}
+		// If the straight line back to the start would cross the path (zig-zags), the team used to be
+		// stuck. Now the points are reordered into a shape that doesn't cross itself (see untangle).
+		const pts = untangle(team.build.points);
+		const untangled = pts.some((pt, i) => pt !== team.build.points[i]);
 
 		const area = polygonArea(pts);
 		team.build = null;
@@ -516,7 +572,7 @@ class Game {
 			protectedUntil: t + this.config.protectMs
 		};
 		this.shapes.push(shape);
-		this.onEvent('shapeAdded', { shape: this.publicShape(shape) });
+		this.onEvent('shapeAdded', { shape: this.publicShape(shape), untangled });
 
 		const captured = this.config.captureEnabled ? this.captureUnder(shape) : [];
 
@@ -529,7 +585,7 @@ class Game {
 
 		this.recompute();
 		this.advanceTurn(team);
-		return { ok: true, kind: 'close', shapeId: shape.id, captured: captured.length };
+		return { ok: true, kind: 'close', shapeId: shape.id, captured: captured.length, untangled };
 	}
 
 	// flip rival shapes that the new shape covers by more than the threshold
@@ -680,7 +736,9 @@ class Game {
 					points: team.build.points,
 					centre: team.build.centre,
 					radius: team.build.radius,
-					turnsTaken: Array.from(team.build.turnsTaken)
+					turnsTaken: Array.from(team.build.turnsTaken),
+					// what the shape would look like if the team finished now (phones draw it faintly)
+					preview: team.build.points.length >= 3 ? untangle(team.build.points).map(p => ({ x: p.x, y: p.y })) : null
 				} : null,
 				shapeCount: this.shapes.filter(s => s.teamId === team.id).length,
 				territory: team.territory || 0,
@@ -720,4 +778,4 @@ class Game {
 	}
 }
 
-module.exports = { Game, CONFIG, DEFAULT_TEAMS, INST_LABELS, MODES, polygonArea, segmentsIntersect, shapesTouch, multiArea };
+module.exports = { Game, CONFIG, DEFAULT_TEAMS, INST_LABELS, MODES, polygonArea, segmentsIntersect, shapesTouch, multiArea, untangle };
